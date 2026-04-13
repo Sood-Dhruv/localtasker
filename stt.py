@@ -12,7 +12,7 @@ import os
 print("[STT] Loading Faster-Whisper model...")
 
 # You can change to "small" for better accuracy
-_model = WhisperModel("base", compute_type="int8")  # int8 = faster CPU
+_model = WhisperModel("base", device="cpu", compute_type="int8")  # int8 = faster CPU
 
 print("[STT] Faster-Whisper model loaded.")
 
