@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voice AI Agent</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --bg2: #1a1d27;
+    --bg3: #21253a;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #e8eaf0;
+    --muted: #7a7f99;
+    --accent: #5b8af5;
+    --accent2: #7c6af5;
+    --green: #3dd68c;
+    --red: #f56565;
+    --amber: #f6ad55;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    padding: 1.25rem 2rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg2);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  .model-tag {
+    font-size: 12px;
+    padding: 4px 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    color: var(--muted);
+  }
+
+  .model-tag span { color: var(--accent); }
+
+  .main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    gap: 1rem;
+    padding: 1.25rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+  }
+
+  .card-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: .75rem;
+  }
+
+  /* Input card spans full width */
+  .input-card { grid-column: 1 / -1; }
+
+  /* Pipeline */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: .75rem 0;
+    margin-bottom: 1rem;
+    overflow-x: auto;
+  }
+
+  .pipe-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    flex: 1;
+    position: relative;
+  }
+
+  .pipe-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 17px;
+    right: -25%;
+    width: 50%;
+    height: 2px;
+    background: var(--border2);
+  }
+
+  .pipe-step.done::after { background: var(--green); }
+  .pipe-step.active::after { background: var(--accent); }
+
+  .pipe-dot {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 2px solid var(--border2);
+    background: var(--bg3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    transition: all .3s;
+    position: relative;
+    z-index: 1;
+  }
+
+  .pipe-step.done .pipe-dot { border-color: var(--green); background: rgba(61,214,140,.12); }
+  .pipe-step.active .pipe-dot { border-color: var(--accent); background: rgba(91,138,245,.12); animation: pulse 1.2s infinite; }
+  .pipe-step.error .pipe-dot { border-color: var(--red); background: rgba(245,101,101,.12); }
+
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(91,138,245,.4)} 50%{box-shadow:0 0 0 6px rgba(91,138,245,0)} }
+
+  .pipe-label { font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: .75rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .mic-btn {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .2s;
+    flex-shrink: 0;
+  }
+
+  .mic-btn:hover { transform: scale(1.05); }
+  .mic-btn.recording { background: var(--red); animation: pulse-red 1s infinite; }
+
+  @keyframes pulse-red { 0%,100%{box-shadow:0 0 0 0 rgba(245,101,101,.5)} 50%{box-shadow:0 0 0 10px rgba(245,101,101,0)} }
+
+  .upload-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 1.25rem;
+    height: 44px;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    background: var(--bg3);
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+
+  .upload-btn:hover { background: rgba(255,255,255,.06); }
+  #fileInput { display: none; }
+
+  .status-text {
+    font-size: 13px;
+    color: var(--muted);
+    flex: 1;
+  }
+
+  .status-text.active { color: var(--accent); }
+  .status-text.recording { color: var(--red); }
+
+  /* Waveform */
+  .waveform {
+    display: none;
+    align-items: center;
+    gap: 3px;
+    height: 24px;
+    margin-left: 4px;
+  }
+
+  .waveform.show { display: flex; }
+
+  .wbar {
+    width: 3px;
+    border-radius: 2px;
+    background: var(--red);
+    animation: wave 1s ease-in-out infinite;
+  }
+
+  @keyframes wave { 0%,100%{height:3px} 50%{height:18px} }
+
+  /* Confirm banner */
+  .confirm-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    background: rgba(246,173,85,.08);
+    border: 1px solid rgba(246,173,85,.3);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    color: var(--amber);
+    margin-top: .75rem;
+  }
+
+  .confirm-banner.show { display: flex; }
+
+  .btn-confirm { background: var(--green); color: #0f1117; border: none; padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .btn-cancel  { background: transparent; color: var(--red); border: 1px solid var(--red); padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+
+  /* Output panels */
+  .panel-text {
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    padding: .875rem 1rem;
+    font-size: 14px;
+    line-height: 1.65;
+    min-height: 60px;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .panel-text.placeholder { color: var(--muted); font-style: italic; }
+
+  .panel-mono {
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    padding: .875rem 1rem;
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    min-height: 80px;
+    color: #a8d8a8;
+    white-space: pre;
+    overflow-x: auto;
+  }
+
+  /* Intent badges */
+  .intent-badges { display: flex; flex-wrap: wrap; gap: 6px; min-height: 34px; align-items: flex-start; }
+
+  .badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .badge-code    { background: rgba(91,138,245,.15); color: #93b4fa; border: 1px solid rgba(91,138,245,.3); }
+  .badge-file    { background: rgba(61,214,140,.15); color: #6ee7b7; border: 1px solid rgba(61,214,140,.3); }
+  .badge-sum     { background: rgba(246,173,85,.15); color: #fbbf24; border: 1px solid rgba(246,173,85,.3); }
+  .badge-chat    { background: rgba(167,139,250,.15); color: #c4b5fd; border: 1px solid rgba(167,139,250,.3); }
+  .badge-none    { background: var(--bg3); color: var(--muted); border: 1px solid var(--border); }
+
+  /* Action row */
+  .action-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: .6rem .875rem;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    min-height: 40px;
+  }
+
+  .action-row.success { background: rgba(61,214,140,.08); color: #6ee7b7; border: 1px solid rgba(61,214,140,.2); }
+  .action-row.error   { background: rgba(245,101,101,.08); color: #fc8181; border: 1px solid rgba(245,101,101,.2); }
+  .action-row.pending { background: rgba(91,138,245,.08); color: #93b4fa; border: 1px solid rgba(91,138,245,.2); }
+  .action-row.empty   { background: var(--bg3); color: var(--muted); border: 1px solid var(--border); }
+
+  /* History panel - spans full width */
+  .history-card { grid-column: 1 / -1; }
+
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: .5rem .875rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg3);
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: background .15s;
+    gap: 1rem;
+  }
+
+  .history-item:hover { background: rgba(91,138,245,.08); }
+
+  .history-q { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .history-i { color: var(--muted); white-space: nowrap; font-size: 11px; }
+
+  .history-empty { font-size: 13px; color: var(--muted); padding: .5rem; text-align: center; }
+
+  .clear-btn {
+    background: transparent;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 4px 12px;
+    cursor: pointer;
+    float: right;
+    margin-top: -2px;
+  }
+
+  .clear-btn:hover { color: var(--red); border-color: var(--red); }
+
+  /* Loading spinner */
+  .spinner {
+    display: none;
+    width: 16px; height: 16px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+
+  .spinner.show { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  @media (max-width: 700px) {
+    .main { grid-template-columns: 1fr; }
+    .input-card, .history-card { grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🎙</div>
+    Voice AI Agent
+  </div>
+  <div class="model-tag">STT: <span>whisper-base</span> &nbsp;·&nbsp; LLM: <span>qwen3.5:4b</span></div>
+</header>
+
+<div class="main">
+
+  <!-- INPUT CARD -->
+  <div class="card input-card">
+    <div class="card-label">Input</div>
+
+    <!-- Pipeline -->
+    <div class="pipeline">
+      <div class="pipe-step" id="p-audio">
+        <div class="pipe-dot">🎙</div>
+        <div class="pipe-label">Audio</div>
+      </div>
+      <div class="pipe-step" id="p-stt">
+        <div class="pipe-dot">📝</div>
+        <div class="pipe-label">Whisper STT</div>
+      </div>
+      <div class="pipe-step" id="p-intent">
+        <div class="pipe-dot">🧠</div>
+        <div class="pipe-label">Intent LLM</div>
+      </div>
+      <div class="pipe-step" id="p-tool">
+        <div class="pipe-dot">⚙️</div>
+        <div class="pipe-label">Tool exec</div>
+      </div>
+      <div class="pipe-step" id="p-done">
+        <div class="pipe-dot">✅</div>
+        <div class="pipe-label">Done</div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <button class="mic-btn" id="micBtn" title="Hold to record">🎙</button>
+
+      <label class="upload-btn" for="fileInput">
+        📂 Upload audio
+        <input type="file" id="fileInput" accept=".wav,.mp3,.m4a,.ogg" onchange="handleFileUpload(event)">
+      </label>
+
+      <div style="flex:1; min-width:140px">
+        <div class="status-text" id="statusText">Click mic to start recording</div>
+        <div class="waveform" id="waveform">
+          <div class="wbar" style="animation-delay:0s"></div>
+          <div class="wbar" style="animation-delay:.1s"></div>
+          <div class="wbar" style="animation-delay:.2s"></div>
+          <div class="wbar" style="animation-delay:.3s"></div>
+          <div class="wbar" style="animation-delay:.1s"></div>
+          <div class="wbar" style="animation-delay:.2s"></div>
+          <div class="wbar" style="animation-delay:.05s"></div>
+        </div>
+      </div>
+
+      <div class="spinner" id="spinner"></div>
+    </div>
+
+    <!-- Confirmation banner -->
+    <div class="confirm-banner" id="confirmBanner">
+      <span id="confirmMsg">⚠️ This will create a file in output/ — confirm?</span>
+      <div style="display:flex;gap:8px">
+        <button class="btn-confirm" onclick="confirmAction()">✓ Confirm</button>
+        <button class="btn-cancel"  onclick="cancelAction()">✗ Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANSCRIPTION -->
+  <div class="card">
+    <div class="card-label">Transcription</div>
+    <div class="panel-text placeholder" id="transcriptPanel">Transcribed text will appear here…</div>
+  </div>
+
+  <!-- INTENT -->
+  <div class="card">
+    <div class="card-label">Detected intent(s)</div>
+    <div class="intent-badges" id="intentPanel">
+      <span class="badge badge-none">No intent yet</span>
+    </div>
+  </div>
+
+  <!-- ACTION -->
+  <div class="card">
+    <div class="card-label">Action taken</div>
+    <div class="action-row empty" id="actionPanel">No action yet</div>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="card">
+    <div class="card-label">Output</div>
+    <div class="panel-mono" id="outputPanel" style="color:var(--muted);font-family:inherit;font-size:13px">Output will appear here…</div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="card history-card">
+    <div class="card-label">
+      Session history
+      <button class="clear-btn" onclick="clearHistory()">Clear</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty">No history yet — run some commands!</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+let mediaRecorder = null;
+let audioChunks  = [];
+let isRecording  = false;
+let pendingTranscript = null;
+let sessionHistory = [];
+
+// ─── Pipeline helpers ─────────────────────────────────────────────────────────
+const STAGES = ['audio', 'stt', 'intent', 'tool', 'done'];
+
+function resetPipeline() {
+  STAGES.forEach(s => {
+    const el = document.getElementById('p-' + s);
+    el.className = 'pipe-step';
+  });
+}
+
+function setPipeline(stage) {
+  const idx = STAGES.indexOf(stage);
+  STAGES.forEach((s, i) => {
+    const el = document.getElementById('p-' + s);
+    el.className = 'pipe-step';
+    if (i < idx)  el.classList.add('done');
+    if (i === idx) el.classList.add('active');
+  });
+}
+
+function donePipeline() {
+  STAGES.forEach(s => document.getElementById('p-' + s).className = 'pipe-step done');
+}
+
+function errorPipeline(stage) {
+  document.getElementById('p-' + stage).className = 'pipe-step error';
+}
+
+// ─── UI helpers ───────────────────────────────────────────────────────────────
+function setStatus(msg, type = '') {
+  const el = document.getElementById('statusText');
+  el.textContent = msg;
+  el.className = 'status-text ' + type;
+}
+
+function setSpinner(show) {
+  document.getElementById('spinner').classList.toggle('show', show);
+}
+
+const BADGE_MAP = {
+  write_code:  ['Write code',   'badge-code'],
+  create_file: ['Create file',  'badge-file'],
+  summarize:   ['Summarize',    'badge-sum'],
+  chat:        ['General chat', 'badge-chat'],
+};
+
+function renderIntents(intents) {
+  const box = document.getElementById('intentPanel');
+  if (!intents || intents.length === 0) {
+    box.innerHTML = '<span class="badge badge-none">Unknown</span>';
+    return;
+  }
+  box.innerHTML = intents.map(i => {
+    const [label, cls] = BADGE_MAP[i] || [i, 'badge-none'];
+    return `<span class="badge ${cls}">${label}</span>`;
+  }).join('');
+}
+
+function renderAction(action, error) {
+  const box = document.getElementById('actionPanel');
+  if (error) {
+    box.className = 'action-row error';
+    box.textContent = '✗ ' + error;
+  } else if (action) {
+    box.className = 'action-row success';
+    box.textContent = '✓ ' + action;
+  } else {
+    box.className = 'action-row pending';
+    box.textContent = '⏳ Waiting for confirmation…';
+  }
+}
+
+function renderOutput(text, isCode) {
+  const box = document.getElementById('outputPanel');
+  if (!text) { box.textContent = '—'; return; }
+  if (isCode) {
+    box.style.fontFamily = "'Cascadia Code','Fira Code','Consolas',monospace";
+    box.style.color = '#a8d8a8';
+    box.style.fontSize = '12.5px';
+  } else {
+    box.style.fontFamily = "inherit";
+    box.style.color = 'var(--text)';
+    box.style.fontSize = '13.5px';
+  }
+  box.textContent = text;
+}
+
+function renderTranscript(text) {
+  const el = document.getElementById('transcriptPanel');
+  el.textContent = text;
+  el.classList.remove('placeholder');
+}
+
+function addHistory(transcript, intents) {
+  sessionHistory.unshift({ transcript, intents: intents || [] });
+  renderHistory();
+}
+
+function renderHistory() {
+  const box = document.getElementById('historyList');
+  if (sessionHistory.length === 0) {
+    box.innerHTML = '<div class="history-empty">No history yet — run some commands!</div>';
+    return;
+  }
+  box.innerHTML = sessionHistory.slice(0, 15).map((h, i) => `
+    <div class="history-item" onclick="replayHistory(${i})">
+      <span class="history-q">${escHtml(h.transcript)}</span>
+      <span class="history-i">${(h.intents||[]).join(', ') || 'chat'}</span>
+    </div>`).join('');
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function replayHistory(idx) {
+  const h = sessionHistory[idx];
+  if (!h) return;
+  renderTranscript(h.transcript);
+  await processTranscript(h.transcript);
+}
+
+async function clearHistory() {
+  sessionHistory = [];
+  renderHistory();
+  await fetch('/history/clear', { method: 'POST' });
+}
+
+// ─── Microphone recording ─────────────────────────────────────────────────────
+document.getElementById('micBtn').addEventListener('click', toggleRecording);
+
+async function toggleRecording() {
+  if (isRecording) {
+    stopRecording();
+  } else {
+    await startRecording();
+  }
+}
+
+async function startRecording() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream);
+    audioChunks = [];
+
+    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+    mediaRecorder.onstop = async () => {
+      const blob = new Blob(audioChunks, { type: 'audio/wav' });
+      stream.getTracks().forEach(t => t.stop());
+      await sendAudioBlob(blob, 'recording.wav');
+    };
+
+    mediaRecorder.start();
+    isRecording = true;
+
+    document.getElementById('micBtn').classList.add('recording');
+    document.getElementById('micBtn').textContent = '⏹';
+    document.getElementById('waveform').classList.add('show');
+    setStatus('Recording… click to stop', 'recording');
+    resetPipeline();
+    setPipeline('audio');
+
+  } catch (err) {
+    setStatus('Microphone error: ' + err.message, '');
+    alert('Microphone access denied or unavailable.\n' + err.message);
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && isRecording) {
+    mediaRecorder.stop();
+    isRecording = false;
+    document.getElementById('micBtn').classList.remove('recording');
+    document.getElementById('micBtn').textContent = '🎙';
+    document.getElementById('waveform').classList.remove('show');
+    setStatus('Processing audio…', 'active');
+  }
+}
+
+// ─── File upload ──────────────────────────────────────────────────────────────
+async function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  resetPipeline();
+  setPipeline('audio');
+  setStatus(`Loaded: ${file.name}`, 'active');
+  await sendAudioBlob(file, file.name);
+  event.target.value = '';
+}
+
+// ─── Audio → transcribe → process ─────────────────────────────────────────────
+async function sendAudioBlob(blob, filename) {
+  setSpinner(true);
+  setPipeline('stt');
+  setStatus('Transcribing with Whisper…', 'active');
+
+  try {
+    const formData = new FormData();
+    formData.append('audio', blob, filename);
+
+    const res = await fetch('/transcribe', { method: 'POST', body: formData });
+    const data = await res.json();
+
+    if (data.error) throw new Error(data.error);
+
+    const transcript = data.transcript;
+    renderTranscript(transcript);
+    setStatus('Detecting intent…', 'active');
+
+    await processTranscript(transcript);
+
+  } catch (err) {
+    setSpinner(false);
+    setStatus('Error: ' + err.message, '');
+    errorPipeline('stt');
+    renderAction(null, err.message);
+  }
+}
+
+async function processTranscript(transcript, confirmed = false) {
+  setPipeline('intent');
+  setSpinner(true);
+
+  try {
+    const res = await fetch('/process', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcript, confirmed })
+    });
+    const data = await res.json();
+
+    if (data.error && !data.intents) throw new Error(data.error);
+
+    renderIntents(data.intents);
+
+    if (data.needs_confirmation) {
+      // Show confirmation banner
+      document.getElementById('confirmMsg').textContent =
+        '⚠️ ' + (data.pending_intent?.filename
+          ? `This will create output/${data.pending_intent.filename} — confirm?`
+          : 'This will create files in output/ — confirm?');
+      document.getElementById('confirmBanner').classList.add('show');
+      pendingTranscript = transcript;
+      setPipeline('tool');
+      renderAction(null, null);
+      setStatus('Awaiting confirmation…', 'active');
+    } else {
+      document.getElementById('confirmBanner').classList.remove('show');
+      setPipeline('tool');
+
+      await new Promise(r => setTimeout(r, 300));
+      donePipeline();
+
+      const isCode = (data.intents || []).includes('write_code');
+      renderAction(data.action, data.error);
+      renderOutput(data.output, isCode);
+      setStatus('Done ✓', '');
+      addHistory(transcript, data.intents);
+    }
+
+  } catch (err) {
+    errorPipeline('intent');
+    renderAction(null, err.message);
+    setStatus('Error: ' + err.message, '');
+  } finally {
+    setSpinner(false);
+  }
+}
+
+// ─── Confirmation flow ────────────────────────────────────────────────────────
+async function confirmAction() {
+  document.getElementById('confirmBanner').classList.remove('show');
+  if (pendingTranscript) {
+    await processTranscript(pendingTranscript, true);
+    pendingTranscript = null;
+  }
+}
+
+function cancelAction() {
+  document.getElementById('confirmBanner').classList.remove('show');
+  pendingTranscript = null;
+  renderAction('Action cancelled by user', null);
+  setStatus('Cancelled', '');
+  resetPipeline();
+}
+</script>
+</body>
+</html>
