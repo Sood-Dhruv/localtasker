@@ -1,6 +1,6 @@
 """
 Intent Detection Module
-Uses local LLM via Ollama (qwen3.5:4b) to parse user intent from transcribed text.
+Uses local LLM via Ollama (phi3:latest) to parse user intent from transcribed text.
 
 Supported intents:
   - create_file    : Create an empty file or folder
@@ -83,7 +83,7 @@ def detect_intent(transcript: str, history: list = None) -> dict:
     }
 
     # Disable thinking mode for speed (intent detection doesn't need CoT)
-    # qwen3.5 supports /no_think directive in message
+    
     payload["messages"][-1]["content"] = "/no_think\n" + transcript
 
     try:
