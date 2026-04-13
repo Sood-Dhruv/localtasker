@@ -378,7 +378,7 @@
     <div class="logo-icon">🎙</div>
     Voice AI Agent
   </div>
-  <div class="model-tag">STT: <span>whisper-base</span> &nbsp;·&nbsp; LLM: <span>qwen3.5:4b</span></div>
+  <div class="model-tag">STT: <span>faster-whisper</span> &nbsp;·&nbsp; LLM: <span>phi3:latest</span></div>
 </header>
 
 <div class="main">
@@ -645,7 +645,7 @@ async function startRecording() {
       await sendAudioBlob(blob, 'recording.wav');
     };
 
-    mediaRecorder.start();
+    mediaRecorder.start(100);
     isRecording = true;
 
     document.getElementById('micBtn').classList.add('recording');

@@ -30,7 +30,7 @@ def transcribe_audio(file_path: str) -> str:
 
     print(f"[STT] Transcribing: {file_path}")
 
-    segments, info = _model.transcribe(file_path)
+    segments, info = _model.transcribe(file_path, beam_size=5, vad_filter=True)
 
     text = ""
     for segment in segments:

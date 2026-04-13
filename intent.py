@@ -18,7 +18,7 @@ import requests
 from typing import Optional
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
-MODEL = "qwen3.5:4b"
+MODEL = "phi3:latest"
 
 SYSTEM_PROMPT = """You are an intent classifier for a voice-controlled AI agent.
 Analyze the user's message and respond ONLY with a valid JSON object — no explanation, no markdown, no backticks.
@@ -75,9 +75,10 @@ def detect_intent(transcript: str, history: list = None) -> dict:
         "messages": messages,
         "stream": False,
         "options": {
-            "temperature": 0.1,   # Low temp = consistent JSON output
+            "temperature": 0.0,   # Low temp = consistent JSON output
             "top_p": 0.9,
-            "num_predict": 256
+            "num_predict": 64,
+            "num_ctx": 512
         }
     }
 
@@ -87,7 +88,7 @@ def detect_intent(transcript: str, history: list = None) -> dict:
 
     try:
         print(f"[Intent] Sending to Ollama: {transcript[:80]}...")
-        response = requests.post(OLLAMA_URL, json=payload, timeout=30)
+        response = requests.post(OLLAMA_URL, json=payload, timeout=120)
         response.raise_for_status()
 
         raw = response.json()
