@@ -26,11 +26,11 @@ voice_agent/
 ### 1. Python 3.9+
 Make sure Python is installed.
 
-### 2. Ollama + qwen3.5:4b
+### 2. Ollama + phi3:latest (3.8b)
 ```bash
 # Install Ollama from https://ollama.com
 # Then pull the model (you already have it):
-ollama list   # should show qwen3.5:4b
+ollama list   # should show phi3:latest
 
 # Start Ollama server (keep this running):
 ollama serve
@@ -134,3 +134,10 @@ Open your browser at: **http://localhost:5000**
 | Mic not working in browser | Use Chrome/Edge; allow microphone permission |
 | FFmpeg not found | Install FFmpeg and add to PATH (needed for .mp3) |
 | Slow on first run | Whisper downloads model (~145MB) once — subsequent runs are fast |
+
+
+## Git repo 
+https://github.com/Sood-Dhruv/localtasker.git
+
+## article
+https://dev.to/dhruvsood_565/building-a-voice-controlled-local-ai-agent-end-to-end-3k2i   
